@@ -1,0 +1,56 @@
+name: Build Chime Kernel (Stock Xiaomi)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Install dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y bc bison build-essential curl flex git \
+        libssl-dev libncurses5-dev lzop python3 unzip zip
+
+    - name: Clone Xiaomi Kernel (lime-q-oss)
+      run: |
+        git clone --depth=1 -b lime-q-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+
+    - name: Clone Proton Clang
+      run: |
+        git clone --depth=1 https://github.com/kdrag0n/proton-clang clang
+
+    - name: Build Kernel
+      run: |
+        cd kernel
+        export ARCH=arm64
+        export SUBARCH=arm64
+        export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
+        
+        make O=out vendor/defconfig
+        
+        make -j$(nproc --all) O=out \
+        CC=clang \
+        CROSS_COMPILE=aarch64-linux-gnu- \
+        CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+
+    - name: Clone AnyKernel3
+      run: |
+        git clone https://github.com/osm0sis/AnyKernel3
+
+    - name: Copy Image
+      run: |
+        cp kernel/out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+
+    - name: Create Flashable Zip
+      run: |
+        cd AnyKernel3
+        zip -r9 ChimeKernel-Stock.zip *
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: ChimeKernel-Stock
+        path: AnyKernel3/ChimeKernel-Stock.zip
