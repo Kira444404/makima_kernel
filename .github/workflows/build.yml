@@ -1,22 +1,22 @@
-name: Build Chime Kernel (Stock Xiaomi)
+name: Build Valeryn SM6115 Kernel
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-20.04
 
     steps:
-    - name: Install dependencies
+    - name: Install Dependencies
       run: |
         sudo apt update
         sudo apt install -y bc bison build-essential curl flex git \
         libssl-dev libncurses5-dev lzop python3 unzip zip
 
-    - name: Clone Xiaomi Kernel (lime-q-oss)
+    - name: Clone Kernel Source
       run: |
-        git clone --depth=1 -b lime-q-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+        git clone --depth=1 -b android13 https://github.com/frstprjkt/valeryn_xiaomi_sm6115.git kernel
 
     - name: Clone Proton Clang
       run: |
@@ -28,9 +28,9 @@ jobs:
         export ARCH=arm64
         export SUBARCH=arm64
         export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
-        
-        make O=out vendor/defconfig
-        
+
+        make O=out defconfig
+
         make -j$(nproc --all) O=out \
         CC=clang \
         CROSS_COMPILE=aarch64-linux-gnu- \
@@ -47,10 +47,10 @@ jobs:
     - name: Create Flashable Zip
       run: |
         cd AnyKernel3
-        zip -r9 ChimeKernel-Stock.zip *
+        zip -r9 Valeryn-SM6115-A13.zip *
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: ChimeKernel-Stock
-        path: AnyKernel3/ChimeKernel-Stock.zip
+        name: Valeryn-SM6115-A13
+        path: AnyKernel3/Valeryn-SM6115-A13.zip
